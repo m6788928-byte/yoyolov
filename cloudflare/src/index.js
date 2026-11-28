@@ -269,25 +269,27 @@ async function handleAccess(request, env, origin, path) {
 export default {
   async fetch(request, env) {
     const origin = request.headers.get("Origin") || "";
+    const path = new URL(request.url).pathname;
+    const publicAiRequest = path === "/admin-content";
     const allowed = (env.ALLOWED_ORIGINS || "").split(",").map(x => x.trim()).filter(Boolean);
-    if (!allowed.includes(origin)) return new Response(JSON.stringify({ ok: false, error: "Origin not allowed. Open the hosted Yoyolov page." }), {
+    if (!allowed.includes(origin) && !publicAiRequest) return new Response(JSON.stringify({ ok: false, error: "Origin not allowed. Open the hosted Yoyolov page." }), {
       status: 403,
       headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" }
     });
-    if (request.method === "OPTIONS") return new Response(null, {
-      status: 204,
-      headers: corsHeaders(origin)
-    });
+    if (request.method === "OPTIONS") {
+      const headers = corsHeaders(origin);
+      if (publicAiRequest) headers.set("access-control-allow-origin", "*");
+      return new Response(null, { status: 204, headers });
+    }
     try {
     const path = new URL(request.url).pathname;
     if (path === "/admin-content") {
       if (request.method !== "GET") return json({ ok: false, error: "Method not allowed." }, 405, origin);
-      const claims = await readSession(env, request);
-      if (!claims || claims.role !== "owner")
-        return json({ ok: false, error: "Owner sign-in required." }, 401, origin);
+      // The AI tab is intentionally public; the separate account/admin APIs remain protected.
       const html = await env.ACCESS.get("admin-content-v1");
       if (!html) return json({ ok: false, error: "AI content is unavailable." }, 503, origin);
       const headers = corsHeaders(origin);
+      headers.set("access-control-allow-origin", "*");
       headers.set("content-type", "text/html; charset=utf-8");
       headers.set("cache-control", "no-store");
       headers.set("x-content-type-options", "nosniff");
