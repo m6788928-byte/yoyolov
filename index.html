@@ -1696,13 +1696,13 @@ function lockout(){
 (async function init(){
   const status = await getRemoteStatus();
   if(status.isValid === false){ lockout(); return; }
-  if(sessionStorage.getItem('yoyolov-home-unlocked')==='1'){
-    document.body.classList.add('authenticated');
-    $('account-name').textContent='Owner';
-    createCustomTabs();loadList();
-    return;
-  }
-  showAuthMode('login');
+
+  // The public homepage no longer requires the admin sign-in.
+  // Keep separate protections for AI, Messages, and other protected features.
+  document.body.classList.add('authenticated');
+  $('account-actions').style.display='none';
+  createCustomTabs();
+  loadList();
 })();
 </script>
 </body>
