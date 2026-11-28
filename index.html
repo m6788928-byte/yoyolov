@@ -1694,15 +1694,15 @@ function lockout(){
 }
 
 (async function init(){
-  const status = await getRemoteStatus();
-  if(status.isValid === false){ lockout(); return; }
-
-  // The public homepage no longer requires the admin sign-in.
-  // Keep separate protections for AI, Messages, and other protected features.
+  // Reveal the public homepage immediately; do not leave the old login screen
+  // visible while the remote availability check is still loading.
   document.body.classList.add('authenticated');
   $('account-actions').style.display='none';
   createCustomTabs();
   loadList();
+
+  const status = await getRemoteStatus();
+  if(status.isValid === false){ lockout(); return; }
 })();
 </script>
 </body>
